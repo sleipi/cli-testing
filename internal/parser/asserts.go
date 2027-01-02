@@ -220,7 +220,7 @@ func extractPredicate(s string) (predicate, value string, later bool) {
 	for _, p := range predicates {
 		if strings.HasPrefix(s, p+" ") || s == p {
 			val := strings.TrimSpace(strings.TrimPrefix(s, p))
-			val = unquoteValue(val)
+			val = unquoteValue(val, p == predicateMatches)
 			return p, val, false
 		}
 	}
@@ -228,14 +228,19 @@ func extractPredicate(s string) (predicate, value string, later bool) {
 	return s, "", false
 }
 
-func unquoteValue(s string) string {
+func unquoteValue(s string, isRegex bool) string {
 	// Triple-quote marker — return as-is (handled by multi-line parser)
 	if s == tripleQuote {
 		return s
 	}
 	// Quoted string "..."
 	if len(s) >= 2 && s[0] == '"' && s[len(s)-1] == '"' {
-		return s[1 : len(s)-1]
+		value := s[1 : len(s)-1]
+		if isRegex {
+			return value
+		}
+		// Only unescape the delimiter. Paths and other backslashes stay literal.
+		return strings.ReplaceAll(value, `\"`, `"`)
 	}
 	// Regex literal /pattern/
 	if len(s) >= 2 && s[0] == '/' && s[len(s)-1] == '/' {
@@ -282,7 +287,7 @@ func parseCapture(line string) (types.Capture, error) {
 			source = types.CaptureStderr
 			rest = strings.TrimPrefix(query, "stderr regex ")
 		}
-		pattern := unquoteValue(strings.TrimSpace(rest))
+		pattern := unquoteValue(strings.TrimSpace(rest), true)
 		re, err := regexp.Compile(pattern)
 		if err != nil {
 			return types.Capture{}, fmt.Errorf("invalid regex in capture: %w", err)

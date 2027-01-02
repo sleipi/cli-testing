@@ -443,6 +443,41 @@ stdout contains hello world
 	assertAssert(t, e1[0].Asserts[0], e2[0].Asserts[0])
 }
 
+func TestQuotedAssertEscapes(t *testing.T) {
+	input := `echo test
+EXIT 0
+[asserts]
+stdout contains "\"failures\": []"
+line 1 not startsWith "a\"b"
+stdout == "C:\temp\new\file"
+stdout contains \"bare\"
+stdout matches /\"key\": \d+/
+stdout matches "\"key\": \d+"
+stdout contains """
+\"literal\"
+"""
+[captures]
+key = stdout regex "\"key\": (\d+)"
+`
+	entries, err := Parse(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{`"failures": []`, `a"b`, `C:\temp\new\file`, `\"bare\"`, `\"key\": \d+`, `\"key\": \d+`, `\"literal\"`}
+	if got := entries[0].Captures[0].Regex.String(); got != `\"key\": (\d+)` {
+		t.Errorf("capture pattern changed: %q", got)
+	}
+	got := entries[0].Asserts
+	if len(got) != len(want) {
+		t.Fatalf("got %d asserts, want %d", len(got), len(want))
+	}
+	for i, value := range want {
+		if got[i].Value != value {
+			t.Errorf("assert %d: got %q, want %q", i, got[i].Value, value)
+		}
+	}
+}
+
 func TestParseBareValueNumeric(t *testing.T) {
 	input := `echo "42"
 EXIT 0

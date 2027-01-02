@@ -1,0 +1,13 @@
+# Quoted text can match JSON keys, and regex backslashes are preserved.
+printf '{\n    "failures": []\n}\n'
+EXIT 0
+[asserts]
+stdout contains "\"failures\": []"
+line 2 endsWith "\"failures\": []"
+stdout matches /"failures": \[\]/
+
+# Other backslashes are literal, including those in Windows paths.
+printf '%s' 'C:\temp\new\file'
+EXIT 0
+[asserts]
+stdout == "C:\temp\new\file"

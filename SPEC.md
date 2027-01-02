@@ -188,7 +188,7 @@ If any non-later polling assert times out, the process is killed and all `later`
 #### Values
 
 Values can be:
-- Quoted strings: `"hello world"` — quotes are stripped
+- Quoted strings: `"hello world"` — outer quotes are stripped. In text assertions, `\"` matches a literal `"`. Other backslashes stay literal. Regex patterns keep their own escaping.
 - Regex literals: `/\d{4}-\d{2}-\d{2}/` — slashes are stripped
 - Bare values: `42`, `hello` — used as-is
 - Triple-quoted blocks: `"""` — multi-line string values (see below)
@@ -196,6 +196,7 @@ Values can be:
 ```
 [asserts]
 stdout contains "expected output"
+stdout contains "\"failures\": []"
 stdout matches /\d+\.\d+\.\d+/
 lineCount == 3
 line 1 startsWith "Usage:"
